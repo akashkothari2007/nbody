@@ -1,0 +1,28 @@
+main.cpp
+  h_c7d226bf77d846 1-10
+.vscode/settings.json
+  s_a31fec410eb55c::t_423affe9e09240 1-5
+Makefile
+  h_c7d226bf77d846 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2f91032c2edb6168314f68f823d02d27b89f55d4",
+  "prompts": {},
+  "humans": {
+    "h_c7d226bf77d846": {
+      "author": "Akash Kothari <akash@kotharigroup.com>"
+    }
+  },
+  "sessions": {
+    "s_a31fec410eb55c": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "37a5c976-640c-4b2d-af3c-ee343bfb1649",
+        "model": "auto"
+      },
+      "human_author": "Akash Kothari <akash@kotharigroup.com>"
+    }
+  }
+}
