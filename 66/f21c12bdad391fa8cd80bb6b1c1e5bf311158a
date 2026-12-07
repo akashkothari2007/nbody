@@ -1,0 +1,14 @@
+main.cpp
+  h_c7d226bf77d846 13,18-39,110-171,181,191-196,200,203-215,250-266,270-272,274-282,284,291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "66f21c12bdad391fa8cd80bb6b1c1e5bf311158a",
+  "prompts": {},
+  "humans": {
+    "h_c7d226bf77d846": {
+      "author": "Akash Kothari <akash@kotharigroup.com>"
+    }
+  }
+}
