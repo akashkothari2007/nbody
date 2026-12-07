@@ -1,0 +1,22 @@
+setups.h
+  h_c7d226bf77d846 1-96
+  h_c7d226bf77d846 97-671
+main.cpp
+  h_c7d226bf77d846 6,8-9,69,92-98,101-104,142,147
+  h_c7d226bf77d846 99,185
+nbody.h
+  h_c7d226bf77d846 1-30
+Makefile
+  h_c7d226bf77d846 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "908ffe49637e2917dc99e93dd8d363e15c6b4e62",
+  "prompts": {},
+  "humans": {
+    "h_c7d226bf77d846": {
+      "author": "Akash Kothari <akash@kotharigroup.com>"
+    }
+  }
+}
