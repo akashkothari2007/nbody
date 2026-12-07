@@ -3,53 +3,10 @@
 #include <iostream>
 #include <vector>
 #include <cmath>
+#include <string>
 
-struct Particle {
-    Vector2 position;
-    Vector2 velocity;
-    float radius;
-    float mass;
-    Vector2 acceleration;
-    Color color; // rendering only (Session 5: pull this out of the hot physics data)
-};
-
-//helpful shortcuts
-
-float RandomFloat(float min, float max) {
-    return min + (max - min) * (GetRandomValue(0, 10000) / 10000.0f);
-}
-
-Color LerpColor(Color a, Color b, float t) {
-    return {
-        (unsigned char)(a.r + (b.r - a.r) * t),
-        (unsigned char)(a.g + (b.g - a.g) * t),
-        (unsigned char)(a.b + (b.b - a.b) * t),
-        255
-    };
-}
-
-// inner = pink, middle = purple, outer = blue
-Color GalaxyColor(float u) {
-    Color pink   = {255, 150, 210, 255};
-    Color purple = {170, 110, 255, 255};
-    Color blue   = { 90, 160, 255, 255};
-    if (u < 0.5f) return LerpColor(pink, purple, u * 2);
-    return LerpColor(purple, blue, (u - 0.5f) * 2);
-}
-
-Vector2 operator+(const Vector2& lhs, const Vector2& rhs) {
-    return {lhs.x + rhs.x, lhs.y + rhs.y};
-}
-Vector2 operator-(const Vector2& lhs, const Vector2& rhs) {
-    return {lhs.x - rhs.x, lhs.y - rhs.y};
-}
-
-Vector2 operator*(const Vector2& lhs, float rhs) {
-    return {lhs.x * rhs, lhs.y * rhs};
-}
-Vector2 operator/(const Vector2& lhs, float rhs) {
-    return {lhs.x / rhs, lhs.y / rhs};
-}
+#include "nbody.h"   // Particle + vector math
+#include "setups.h"  // everything for building scenes: galaxies, bodies, colors, setups
 
 float TotalEnergy(const std::vector<Particle>& particles, float G, float softening) {
     int n = particles.size();
@@ -107,82 +64,15 @@ void PhysicsStep(std::vector<Particle>& particles, float G, float softening, flo
     }
 }
 
-struct GalaxyConfig {
-    Vector2 center = {0, 0};
-    Vector2 velocity = {0, 0};
-    int count = 500;
-    float centralMass = 20000;
-    float centralRadius = 8.0f;
-    float minR = 50;
-    float maxR = 250;
-    float minMass = 1;
-    float maxMass = 2;
-    float particleScale = 2.0f;
-    bool clockwise = true;
-};
-
-void MakeGalaxy(std::vector<Particle>& particles, const GalaxyConfig& cfg, float G, float softening)  {
-    Vector2 center = cfg.center;
-    Vector2 velocity = cfg.velocity;
-    int count = cfg.count;
-    float centralMass = cfg.centralMass;
-    float centralRadius = cfg.centralRadius;
-    float minR = cfg.minR;
-    float maxR = cfg.maxR;
-    float minMass = cfg.minMass;
-    float maxMass = cfg.maxMass;
-    float particleScale = cfg.particleScale;
-    bool clockwise = cfg.clockwise;
-
-    Particle centralParticle = {
-        center,
-        velocity,
-        centralRadius,
-        centralMass
-    };
-    particles.push_back(centralParticle);
-
-    for (int i = 0; i < count; i++) {
-        float theta = RandomFloat(0, 2 * PI);
-        float u = RandomFloat(0, 1);
-        float r = minR + (maxR - minR) * u;
-        Vector2 startPos = center + (Vector2{std::cos(theta), std::sin(theta)} * r);
-        // circular orbit speed for SOFTENED gravity (plain sqrt(GM/r) is too fast near the core)
-        float speed = std::sqrt(G * centralMass * r * r / std::pow(r * r + softening * softening, 1.5f));
-        Vector2 orbitVel = (Vector2{std::sin(theta), -std::cos(theta)} * speed);
-        if (clockwise) {
-            orbitVel = orbitVel * -1;
-        }
-        orbitVel = orbitVel + velocity;
-        float mass = RandomFloat(minMass, maxMass);
-        Particle newParticle = {
-            startPos,
-            orbitVel,
-            std::sqrt(mass) * particleScale,
-            mass
-        };
-        newParticle.color = GalaxyColor(u); // color by how far out it spawned
-        particles.push_back(newParticle);
 
 
-    }
-
-}
-
-
-
-int main() {
+int main(int argc, char** argv) {
 
     //global variables
     int screenWidth = 1280;
     int screenHeight = 720;
     Vector2 offset = {screenWidth/2.0f, screenHeight/2.0f};
 
-
-    float G = 100;
-    float softening = 5;
-
-    float dt = 1.0f / 60.0f; // fixed physics timestep
     float accumulator = 0.0f; // add up the time
     float energyAccumulator = 0.0f; // calculating energy drift
     InitWindow(screenWidth, screenHeight, "N-Body Particle Sim");
@@ -199,19 +89,19 @@ int main() {
     std::vector<Particle> particles;
     particles.reserve(5000);
 
+    // pick the setup by name: ./nbody figure8   (no name = collision)
+    std::string setupName = (argc > 1) ? argv[1] : "collision";
+    SimSettings settings;
+    if (!LoadSetup(setupName, particles, settings)) {
+        UnloadRenderTexture(trails);
+        CloseWindow();
+        return 1;
+    }
 
-
-    GalaxyConfig cfg1;
-    cfg1.center = {-600, 0};
-    cfg1.velocity = {30, 15};
-
-    MakeGalaxy(particles, cfg1, G, softening);
-
-    GalaxyConfig cfg2;
-    cfg2.center = {600, 0};
-    cfg2.velocity = {-60, -10};
-
-    MakeGalaxy(particles, cfg2, G, softening);
+    // the setup decides these
+    float G = settings.G;
+    float softening = settings.softening;
+    float dt = settings.dt; // fixed physics timestep
 
 
     // initial accelerations so the first half kick has something to use
@@ -249,13 +139,12 @@ int main() {
         //drawings
         // 1) draw into the trail buffer: darken last frame a bit, then add particles with glow
         BeginTextureMode(trails);
-        DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.25f)); // lower = longer trails
+        DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, settings.trailFade)); // lower = longer trails
 
         BeginBlendMode(BLEND_ADDITIVE); // overlapping particles add up and glow
         for (const Particle& p: particles) {
-            if (p.mass > 1000) continue; // cores drawn separately on top, so they don't smear
-
             // short line from last frame's spot to now: continuous trails instead of beads
+            // (galaxy cores have no color, so they leave no trail; 3-body bodies do)
             Vector2 screenPos = p.position + offset;
             Vector2 tail = screenPos - p.velocity * (1.0f / 60.0f);
             DrawLineEx(tail, screenPos, p.radius, Fade(p.color, 0.45f));
