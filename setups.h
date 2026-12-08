@@ -43,7 +43,7 @@ inline Color GalaxyColor(float u) {
 struct GalaxyConfig {
     Vector2 center = {0, 0};
     Vector2 velocity = {0, 0};
-    int count = 500;
+    int count = 2000;
     float centralMass = 20000;
     float centralRadius = 8.0f;
     float minR = 50;
