@@ -1,0 +1,26 @@
+setups.h
+  h_c7d226bf77d846 46
+slow_simulation_recordings/record_all.sh
+  s_96b7c016fd3f72::t_3b476ba20aa2d2 1-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c49fcdeba1285904f2d63adc3426a6297e32c27f",
+  "prompts": {},
+  "humans": {
+    "h_c7d226bf77d846": {
+      "author": "Akash Kothari <akash@kotharigroup.com>"
+    }
+  },
+  "sessions": {
+    "s_96b7c016fd3f72": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "58a28ae6-63db-4747-a97c-bd84f6107c78",
+        "model": "claude-opus-4-6"
+      },
+      "human_author": "Akash Kothari <akash@kotharigroup.com>"
+    }
+  }
+}
