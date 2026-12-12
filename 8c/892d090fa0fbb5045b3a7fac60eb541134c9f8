@@ -1,0 +1,83 @@
+Makefile
+  h_c7d226bf77d846 1,3
+main.cpp
+  h_c7d226bf77d846 120,155-159,162,176,179,181,185,189-191,194-200,202-205,219,223,230
+  h_c7d226bf77d846 160-161,163-164,166-175,177-178,180,182-184,186-188,192-193
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/MANIFEST.plist
+  h_c7d226bf77d846 1-104
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-0/spec.plist
+  h_c7d226bf77d846 1-3
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-12/spec.plist
+  h_c7d226bf77d846 1-5
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-13/spec.plist
+  h_c7d226bf77d846 1-5
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-17/spec.plist
+  h_c7d226bf77d846 1-2
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-18/spec.plist
+  h_c7d226bf77d846 1-7
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-19/spec.plist
+  h_c7d226bf77d846 1-3
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-2/spec.plist
+  h_c7d226bf77d846 1
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-23/spec.plist
+  h_c7d226bf77d846 1-2
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-24/bulkstore_descriptor
+  h_c7d226bf77d846 1-7
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-24/spec.plist
+  h_c7d226bf77d846 1-2
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-26/schema.xml
+  h_c7d226bf77d846 1-3
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-26/spec.plist
+  h_c7d226bf77d846 1-3
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-27/bulkstore_descriptor
+  h_c7d226bf77d846 1-8
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-28/bulkstore_descriptor
+  h_c7d226bf77d846 1-8
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-3/spec.plist
+  h_c7d226bf77d846 1-4
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-30/spec.plist
+  h_c7d226bf77d846 1-3
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-32/schema.xml
+  h_c7d226bf77d846 1-2
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-33/spec.plist
+  h_c7d226bf77d846 1-2
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-34/schema.xml
+  h_c7d226bf77d846 1-3
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-34/spec.plist
+  h_c7d226bf77d846 1-4
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-35/schema.xml
+  h_c7d226bf77d846 1
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-36/spec.plist
+  h_c7d226bf77d846 1-2
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-4/spec.plist
+  h_c7d226bf77d846 1-5
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-5/spec.plist
+  h_c7d226bf77d846 1-3
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-7/spec.plist
+  h_c7d226bf77d846 1-2
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/stores/indexed-store-9/spec.plist
+  h_c7d226bf77d846 1-2
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/uniquing/TOC
+  h_c7d226bf77d846 1-3
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/corespace/run1/core/uniquing/arrayUniquer/integeruniquer.index
+  h_c7d226bf77d846 1-21
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/open.creq
+  h_c7d226bf77d846 1-296
+Launch_nbody_2026-12-11_20.05.38_661FDD0E.trace/symbols/MANIFEST.plist
+  h_c7d226bf77d846 1-12
+nbody.dSYM/Contents/Info.plist
+  h_c7d226bf77d846 1-20
+nbody.dSYM/Contents/Resources/Relocations/aarch64/nbody.yml
+  h_c7d226bf77d846 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8c892d090fa0fbb5045b3a7fac60eb541134c9f8",
+  "prompts": {},
+  "humans": {
+    "h_c7d226bf77d846": {
+      "author": "Akash Kothari <akash@kotharigroup.com>"
+    }
+  }
+}
