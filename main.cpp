@@ -117,6 +117,7 @@ float TotalEnergy(const std::vector<Particle>& particles, float G, float softeni
     return kinetic + potential;
 }
 
+__attribute__((noinline))
 void ComputeAccelerations(std::vector<Particle>& particles, float G, float softening) {
     int numParticles = particles.size();
     for (int i = 0; i < numParticles; i++) {
@@ -151,10 +152,57 @@ void PhysicsStep(std::vector<Particle>& particles, float G, float softening, flo
     }
 }
 
+void Bench(int numParticles, float G, float softening, float dt) {
+   
+    std::vector<Particle> particles;
+    std::cout << "--------------------------------------" << std::endl;
+    std::cout << "N = " << numParticles << std::endl;
+    //random repeatable seed
+    SetRandomSeed(42);
+    
+    //particle setup
+    particles.reserve(numParticles);
+
+    for (int i = 0; i < numParticles; i++) {
+        Particle p;
+        p.position = {RandomFloat(-500, 500), RandomFloat(-500, 500)};
+        p.velocity = {RandomFloat(-10, 10), RandomFloat(-10, 10)};
+        p.acceleration = {0, 0};
+        p.mass = RandomFloat(1, 2);
+        p.radius = 2;
+        p.color = WHITE;
+        particles.push_back(p);
+    }
+
+    //benchmark setup
+    ComputeAccelerations(particles, G, softening);
+
+    auto start = std::chrono::steady_clock::now();
+    int iterations = (int)(1.4e9 / ((double)numParticles*(numParticles - 1)));
+    for (int i = 0; i < iterations; i++) {
+        PhysicsStep(particles, G, softening, dt);
+    }
+
+    auto end = std::chrono::steady_clock::now();
+    double seconds = std::chrono::duration<double>(end - start).count();
+    double secondsPerStep = seconds/iterations;
+     
+
+    
+    std::cout << TextFormat("total time: %.9f", seconds) << std::endl;
+    std::cout << TextFormat("ms per step: %.9f", (secondsPerStep * 1000)) << std::endl;
+    std::cout << TextFormat("interactions per second: %.9f", ((double)numParticles * (numParticles - 1) / secondsPerStep)) << std::endl;
+
+    // checksum: fingerprint of final positions, should match exactly across runs and optimizations
+    double checksum = 0;
+    for (const Particle& p : particles) checksum += p.position.x + p.position.y;
+    std::cout << TextFormat("checksum: %.6f", checksum) << std::endl;
+}
+
 // ---------------------------------------------------------------------------
-
+ 
 int main(int argc, char* argv[]) {
-
+  
     //global variables
     int screenWidth = 1280;
     int screenHeight = 720;
@@ -163,67 +211,23 @@ int main(int argc, char* argv[]) {
     float G = 100;
     float softening = 5;
     float dt = 1.0f / 60.0f; // fixed physics timestep
-    int numParticles = 2000;
     float accumulator = 0.0f; // add up the time
     float energyAccumulator = 0.0f; // calculating energy drift
 
 
     // particle setup
-    std::vector<Particle> particles;
+    
 
     if (argc > 1 && std::string(*(argv + 1)) == "--bench") {
 
-        //random repeatable seed
-        SetRandomSeed(42);
-
-       
-        
-        //particle setup
-        particles.reserve(numParticles);
-
-        for (int i = 0; i < numParticles; i++) {
-            Particle p;
-            p.position = {RandomFloat(-500, 500), RandomFloat(-500, 500)};
-            p.velocity = {RandomFloat(-10, 10), RandomFloat(-10, 10)};
-            p.acceleration = {0, 0};
-            p.mass = RandomFloat(1, 2);
-            p.radius = 2;
-            p.color = WHITE;
-            particles.push_back(p);
-        }
-
-        //benchmark setup
-        float startingEnergy = TotalEnergy(particles, G, softening);
-
-        ComputeAccelerations(particles, G, softening);
-
-        auto start = std::chrono::steady_clock::now();
-        int iterations = 300;
-        for (int i = 0; i < iterations; i++) {
-            PhysicsStep(particles, G, softening, dt);
-        }
-
-        auto end = std::chrono::steady_clock::now();
-        double seconds = std::chrono::duration<double>(end - start).count();
-        double secondsPerStep = seconds/iterations;
-        
-
-        
-        std::cout << TextFormat("total time: %.9f", seconds) << std::endl;
-        std::cout << TextFormat("ms per step: %.9f", (secondsPerStep * 1000)) << std::endl;
-        std::cout << TextFormat("interactions per second: %.9f", (numParticles * (numParticles - 1) / secondsPerStep)) << std::endl;
-
-        float newEnergy = TotalEnergy(particles, G, softening);
-        float driftPercent = ((newEnergy - startingEnergy) / std::fabs(startingEnergy)) * 100;
-
-        std::cout << TextFormat("Drift Percent: %.3f%%", driftPercent) << std::endl; //check if same across runs!
+        for (int n : {1000, 2000, 4000, 8000, 16000}) Bench(n, G, softening, dt);
 
 
         return 0;
 
     } else {
         //normal drawing shit
-
+        std::vector<Particle> particles;
         //partcle setup
         particles.reserve(5000);
 
