@@ -1,0 +1,14 @@
+main.s
+  h_c7d226bf77d846 1-3268
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7c57e49b8ada4a39a1b1951a26d419448c65a796",
+  "prompts": {},
+  "humans": {
+    "h_c7d226bf77d846": {
+      "author": "Akash Kothari <akash@kotharigroup.com>"
+    }
+  }
+}
