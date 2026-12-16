@@ -1,17 +1,38 @@
 #include "raylib.h"
 #include <algorithm>
 #include <iostream>
+#include <string>
 #include <vector>
 #include <cmath>
 #include <chrono>
 
-struct Particle {
-    Vector2 position;
-    Vector2 velocity;
-    float radius;
-    float mass;
-    Vector2 acceleration;
-    Color color; // rendering only
+// Struct of Arrays: one array per field, so each array is packed with only that field
+struct Particles {
+    // physics
+    std::vector<float> x, y;     // position
+    std::vector<float> vx, vy;   // velocity
+    std::vector<float> ax, ay;   // acceleration
+    std::vector<float> mass;
+    // rendering only, the physics never touches these
+    std::vector<float> radius;
+    std::vector<Color> color;
+
+    size_t size() const { return x.size(); }
+
+    void reserve(size_t n) {
+        x.reserve(n); y.reserve(n); vx.reserve(n); vy.reserve(n);
+        ax.reserve(n); ay.reserve(n); mass.reserve(n);
+        radius.reserve(n); color.reserve(n);
+    }
+
+    void add(Vector2 pos, Vector2 vel, float m, float r, Color c) {
+        x.push_back(pos.x);  y.push_back(pos.y);
+        vx.push_back(vel.x); vy.push_back(vel.y);
+        ax.push_back(0);     ay.push_back(0);
+        mass.push_back(m);
+        radius.push_back(r);
+        color.push_back(c);
+    }
 };
 
 //helpful shortcuts
@@ -68,10 +89,9 @@ struct GalaxyConfig {
     bool clockwise = true;
 };
 
-void MakeGalaxy(std::vector<Particle>& particles, const GalaxyConfig& cfg, float G, float softening) {
-    // heavy center (no color = no trail, drawn as a glow instead)
-    Particle centralParticle = {cfg.center, cfg.velocity, cfg.centralRadius, cfg.centralMass};
-    particles.push_back(centralParticle);
+void MakeGalaxy(Particles& ps, const GalaxyConfig& cfg, float G, float softening) {
+    // heavy center (transparent color = no trail, drawn as a glow instead)
+    ps.add(cfg.center, cfg.velocity, cfg.centralMass, cfg.centralRadius, Color{0, 0, 0, 0});
 
     for (int i = 0; i < cfg.count; i++) {
         float theta = RandomFloat(0, 2 * PI);
@@ -86,31 +106,28 @@ void MakeGalaxy(std::vector<Particle>& particles, const GalaxyConfig& cfg, float
         }
         orbitVel = orbitVel + cfg.velocity;
         float mass = RandomFloat(cfg.minMass, cfg.maxMass);
-        Particle newParticle = {startPos, orbitVel, std::sqrt(mass) * cfg.particleScale, mass};
-        newParticle.color = GalaxyColor(u); // color by how far out it spawned
-        particles.push_back(newParticle);
+        ps.add(startPos, orbitVel, mass, std::sqrt(mass) * cfg.particleScale, GalaxyColor(u)); // color by how far out it spawned
     }
 }
 
 // ---------------------------------------------------------------------------
 // physics
 
-float TotalEnergy(const std::vector<Particle>& particles, float G, float softening) {
-    int n = particles.size();
+float TotalEnergy(const Particles& ps, float G, float softening) {
+    int n = ps.size();
     float kinetic = 0.0f;
     float potential = 0.0f;
 
     for (int i = 0; i < n; i++) {
-        const Particle& p = particles[i];
         // kinetic: 1/2 m v^2
-        kinetic += 0.5f * p.mass * (p.velocity.x * p.velocity.x + p.velocity.y * p.velocity.y);
+        kinetic += 0.5f * ps.mass[i] * (ps.vx[i] * ps.vx[i] + ps.vy[i] * ps.vy[i]);
 
         // potential: each pair once (j > i), softened to match the force
         for (int j = i + 1; j < n; j++) {
-            const Particle& p2 = particles[j];
-            Vector2 r = p2.position - p.position;
-            float dist = std::sqrt(r.x * r.x + r.y * r.y + softening * softening);
-            potential -= G * p.mass * p2.mass / dist;
+            float dx = ps.x[j] - ps.x[i];
+            float dy = ps.y[j] - ps.y[i];
+            float dist = std::sqrt(dx * dx + dy * dy + softening * softening);
+            potential -= G * ps.mass[i] * ps.mass[j] / dist;
         }
     }
 
@@ -118,69 +135,75 @@ float TotalEnergy(const std::vector<Particle>& particles, float G, float softeni
 }
 
 __attribute__((noinline))
-void ComputeAccelerations(std::vector<Particle>& particles, float G, float softening) {
-    int numParticles = particles.size();
-    for (int i = 0; i < numParticles; i++) {
-        Particle& p = particles[i];
-        // calculate acceleration due to each mass
-        Vector2 totalAccel = {0, 0};
-        for (int j = 0; j < numParticles; j++) {
-            if (i == j) continue;
-            const Particle& p2 = particles[j];
-            Vector2 r = p2.position - p.position;
-            float distSq = r.x*r.x + r.y*r.y + softening * softening;
-            Vector2 acceleration = (r * (G * p2.mass)) / (distSq * std::sqrt(distSq));
-            totalAccel = totalAccel + acceleration;
+void ComputeAccelerations(Particles& ps, float G, float softening) {
+    #pragma clang fp reassociate(on)
+    int n = ps.size();
+    float eps2 = softening * softening; // hoisted: computed once, not N^2 times
+    for (int i = 0; i < n; i++) {
+        float psx = ps.x[i]; // hoisted: p's position doesn't change inside the j loop
+        float psy = ps.y[i];
+        float ax = 0;
+        float ay = 0;
+        // no i == j check: with softening, the self-pair has dx = dy = 0, so it adds 0
+        for (int j = 0; j < n; j++) {
+            float dx = ps.x[j] - psx;
+            float dy = ps.y[j] - psy;
+            float distSq = dx * dx + dy * dy + eps2;
+            float inv = 1.0f / (distSq * std::sqrt(distSq)); // ONE divide per pair
+            float s = G * ps.mass[j] * inv;
+            ax += dx * s;
+            ay += dy * s;
         }
-        p.acceleration = totalAccel;
+        ps.ax[i] = ax;
+        ps.ay[i] = ay;
     }
 }
 
-void PhysicsStep(std::vector<Particle>& particles, float G, float softening, float dt) {
+void PhysicsStep(Particles& ps, float G, float softening, float dt) {
+    int n = ps.size();
     // leapfrog: half kick + drift (old acceleration)
-    for (Particle& p: particles) {
-        p.velocity = p.velocity + (p.acceleration * (dt/2));
-        p.position = p.position + (p.velocity * dt);
+    for (int i = 0; i < n; i++) {
+        ps.vx[i] += ps.ax[i] * (dt/2);
+        ps.vy[i] += ps.ay[i] * (dt/2);
+        ps.x[i] += ps.vx[i] * dt;
+        ps.y[i] += ps.vy[i] * dt;
     }
 
     // recompute accelerations at the new positions
-    ComputeAccelerations(particles, G, softening);
+    ComputeAccelerations(ps, G, softening);
 
     // second half kick (new acceleration)
-    for (Particle& p: particles) {
-        p.velocity = p.velocity + (p.acceleration * (dt/2));
+    for (int i = 0; i < n; i++) {
+        ps.vx[i] += ps.ax[i] * (dt/2);
+        ps.vy[i] += ps.ay[i] * (dt/2);
     }
 }
 
 void Bench(int numParticles, float G, float softening, float dt) {
    
-    std::vector<Particle> particles;
+    Particles ps;
     std::cout << "--------------------------------------" << std::endl;
     std::cout << "N = " << numParticles << std::endl;
     //random repeatable seed
     SetRandomSeed(42);
     
-    //particle setup
-    particles.reserve(numParticles);
+    //particle setup (same random call order as the AoS version, so the starting state is identical)
+    ps.reserve(numParticles);
 
     for (int i = 0; i < numParticles; i++) {
-        Particle p;
-        p.position = {RandomFloat(-500, 500), RandomFloat(-500, 500)};
-        p.velocity = {RandomFloat(-10, 10), RandomFloat(-10, 10)};
-        p.acceleration = {0, 0};
-        p.mass = RandomFloat(1, 2);
-        p.radius = 2;
-        p.color = WHITE;
-        particles.push_back(p);
+        Vector2 pos = {RandomFloat(-500, 500), RandomFloat(-500, 500)};
+        Vector2 vel = {RandomFloat(-10, 10), RandomFloat(-10, 10)};
+        float mass = RandomFloat(1, 2);
+        ps.add(pos, vel, mass, 2, WHITE);
     }
 
     //benchmark setup
-    ComputeAccelerations(particles, G, softening);
+    ComputeAccelerations(ps, G, softening);
 
     auto start = std::chrono::steady_clock::now();
     int iterations = (int)(1.4e9 / ((double)numParticles*(numParticles - 1)));
     for (int i = 0; i < iterations; i++) {
-        PhysicsStep(particles, G, softening, dt);
+        PhysicsStep(ps, G, softening, dt);
     }
 
     auto end = std::chrono::steady_clock::now();
@@ -195,7 +218,7 @@ void Bench(int numParticles, float G, float softening, float dt) {
 
     // checksum: fingerprint of final positions, should match exactly across runs and optimizations
     double checksum = 0;
-    for (const Particle& p : particles) checksum += p.position.x + p.position.y;
+    for (size_t i = 0; i < ps.size(); i++) checksum += ps.x[i] + ps.y[i];
     std::cout << TextFormat("checksum: %.6f", checksum) << std::endl;
 }
 
@@ -227,19 +250,19 @@ int main(int argc, char* argv[]) {
 
     } else {
         //normal drawing shit
-        std::vector<Particle> particles;
+        Particles ps;
         //partcle setup
-        particles.reserve(5000);
+        ps.reserve(5000);
 
         GalaxyConfig cfg1;
         cfg1.center = {-600, 0};
         cfg1.velocity = {30, 15};
-        MakeGalaxy(particles, cfg1, G, softening);
+        MakeGalaxy(ps, cfg1, G, softening);
 
         GalaxyConfig cfg2;
         cfg2.center = {600, 0};
         cfg2.velocity = {-60, -10};
-        MakeGalaxy(particles, cfg2, G, softening);
+        MakeGalaxy(ps, cfg2, G, softening);
     
 
         //window setup
@@ -254,9 +277,9 @@ int main(int argc, char* argv[]) {
 
 
         // initial accelerations so the first half kick has something to use
-        ComputeAccelerations(particles, G, softening);
+        ComputeAccelerations(ps, G, softening);
 
-        float startingEnergy = TotalEnergy(particles, G, softening);
+        float startingEnergy = TotalEnergy(ps, G, softening);
         float driftPercent = 0;
 
 
@@ -272,13 +295,13 @@ int main(int argc, char* argv[]) {
 
             // however many physics steps passed compute for each one, decoupling frame and physics
             while (accumulator >= dt) {
-                PhysicsStep(particles, G, softening, dt);
+                PhysicsStep(ps, G, softening, dt);
                 accumulator -= dt;
             }
 
             // check total energy every second to see drift
             if (energyAccumulator > 1) {
-                float newEnergy = TotalEnergy(particles, G, softening);
+                float newEnergy = TotalEnergy(ps, G, softening);
                 driftPercent = ((newEnergy - startingEnergy) / std::fabs(startingEnergy)) * 100;
                 energyAccumulator = 0;
             }
@@ -290,12 +313,12 @@ int main(int argc, char* argv[]) {
             DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.25f)); // lower = longer trails
 
             BeginBlendMode(BLEND_ADDITIVE); // overlapping particles add up and glow
-            for (const Particle& p: particles) {
+            for (size_t i = 0; i < ps.size(); i++) {
                 // short line from last frame's spot to now: continuous trails instead of beads
                 // (cores have no color, so they leave no trail)
-                Vector2 screenPos = p.position + offset;
-                Vector2 tail = screenPos - p.velocity * (1.0f / 60.0f);
-                DrawLineEx(tail, screenPos, p.radius, Fade(p.color, 0.45f));
+                Vector2 screenPos = Vector2{ps.x[i], ps.y[i]} + offset;
+                Vector2 tail = screenPos - Vector2{ps.vx[i], ps.vy[i]} * (1.0f / 60.0f);
+                DrawLineEx(tail, screenPos, ps.radius[i], Fade(ps.color[i], 0.45f));
             }
             EndBlendMode();
             EndTextureMode();
@@ -310,9 +333,9 @@ int main(int argc, char* argv[]) {
 
             // galaxy cores: soft warm glow, drawn fresh every frame (no trail)
             BeginBlendMode(BLEND_ADDITIVE);
-            for (const Particle& p: particles) {
-                if (p.mass <= 1000) continue;
-                Vector2 screenPos = p.position + offset;
+            for (size_t i = 0; i < ps.size(); i++) {
+                if (ps.mass[i] <= 1000) continue;
+                Vector2 screenPos = Vector2{ps.x[i], ps.y[i]} + offset;
                 // smooth radial falloff to fully transparent: reads as light, not a disc
                 DrawCircleGradient(screenPos, 70, Fade(Color{255, 190, 140, 255}, 0.30f), Fade(Color{255, 150, 100, 255}, 0.0f)); // wide warm halo
                 DrawCircleGradient(screenPos, 22, Fade(Color{255, 240, 220, 255}, 0.90f), Fade(Color{255, 200, 160, 255}, 0.0f)); // bright bulge
