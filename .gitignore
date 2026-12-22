@@ -1,0 +1,14 @@
+# build output
+nbody
+nbody.dSYM/
+mountain
+stride
+*.s
+*.o
+
+# Instruments recordings (huge)
+*.trace/
+
+# scratch
+main_before_*.cpp
+.DS_Store

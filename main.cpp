@@ -5,6 +5,13 @@
 #include <vector>
 #include <cmath>
 #include <chrono>
+#include <thread>
+#include <atomic>
+#include <mutex>
+#include <condition_variable>
+#include <functional>
+#include <queue>
+#include <memory>
 
 // Struct of Arrays: one array per field, so each array is packed with only that field
 struct Particles {
@@ -134,12 +141,77 @@ float TotalEnergy(const Particles& ps, float G, float softening) {
     return kinetic + potential;
 }
 
+// ---------------------------------------------------------------------------
+// Thread pool (from Desktop/c++/thread.cpp) + waitAll() so a physics step can
+// block until every task is done (the barrier before the second kick).
+class ThreadPool {
+public:
+    ThreadPool(int n) {
+        for (int i = 0; i < n; i++) threads.emplace_back([this] { worker(); });
+    }
+
+    void addTask(std::function<void()> task) {
+        {
+            std::lock_guard<std::mutex> lock(mtx);
+            tasks.push(std::move(task));
+            pending++;                       // one more task in flight
+        }
+        cv.notify_one();
+    }
+
+    // block until every task added so far has finished running
+    void waitAll() {
+        std::unique_lock<std::mutex> lock(mtx);
+        doneCv.wait(lock, [this] { return pending == 0; });
+    }
+
+    ~ThreadPool() {
+        {
+            std::lock_guard<std::mutex> lock(mtx);
+            done = true;
+        }
+        cv.notify_all();
+        for (auto& t : threads) t.join();
+    }
+
+private:
+    std::vector<std::thread> threads;
+    std::queue<std::function<void()>> tasks;
+    std::mutex mtx;
+    std::condition_variable cv;       // wakes workers when there's a task
+    std::condition_variable doneCv;   // wakes waitAll() when pending hits 0
+    int pending = 0;
+    bool done = false;
+
+    void worker() {
+        while (true) {
+            std::function<void()> task;
+            {
+                std::unique_lock<std::mutex> lock(mtx);
+                cv.wait(lock, [this] { return done || !tasks.empty(); });
+                if (done && tasks.empty()) return;
+                task = std::move(tasks.front());
+                tasks.pop();
+            }
+            task();                          // run without holding the lock
+            {
+                std::lock_guard<std::mutex> lock(mtx);
+                if (--pending == 0) doneCv.notify_all();
+            }
+        }
+    }
+};
+
+// how the force loop is split across threads
+enum class Mode { Static, Dynamic, Pool };
+const int CHUNK = 64; // particles per grab in dynamic / pool modes
+
 __attribute__((noinline))
-void ComputeAccelerations(Particles& ps, float G, float softening) {
+void ComputeAccelerations(Particles& ps, float G, float softening, int start, int end) {
     #pragma clang fp reassociate(on)
     int n = ps.size();
     float eps2 = softening * softening; // hoisted: computed once, not N^2 times
-    for (int i = 0; i < n; i++) {
+    for (int i = start; i < end; i++) {
         float psx = ps.x[i]; // hoisted: p's position doesn't change inside the j loop
         float psy = ps.y[i];
         float ax = 0;
@@ -159,7 +231,8 @@ void ComputeAccelerations(Particles& ps, float G, float softening) {
     }
 }
 
-void PhysicsStep(Particles& ps, float G, float softening, float dt) {
+void PhysicsStep(Particles& ps, float G, float softening, float dt, int numThreads=1,
+                 Mode mode=Mode::Static, ThreadPool* pool=nullptr) {
     int n = ps.size();
     // leapfrog: half kick + drift (old acceleration)
     for (int i = 0; i < n; i++) {
@@ -170,7 +243,37 @@ void PhysicsStep(Particles& ps, float G, float softening, float dt) {
     }
 
     // recompute accelerations at the new positions
-    ComputeAccelerations(ps, G, softening);
+    if (mode == Mode::Static) {
+        // spawn per step, equal slices
+        std::vector<std::thread> threads;
+        for (int t = 0; t < numThreads; t++) {
+            int start = (long long)t * n / numThreads;
+            int end   = (long long)(t + 1) * n / numThreads;
+            threads.emplace_back(ComputeAccelerations, std::ref(ps), G, softening, start, end);
+        }
+        for (std::thread& th : threads) th.join();   // join ALL before reading results
+    } else {
+        // dynamic chunks: every worker grabs the next CHUNK particles until none are left,
+        // so fast cores just end up doing more chunks than slow ones
+        std::atomic<int> next{0};
+        auto work = [&ps, &next, G, softening, n] {
+            while (true) {
+                int start = next.fetch_add(CHUNK);
+                if (start >= n) break;
+                ComputeAccelerations(ps, G, softening, start, std::min(start + CHUNK, n));
+            }
+        };
+        if (mode == Mode::Dynamic) {
+            // spawn per step
+            std::vector<std::thread> threads;
+            for (int t = 0; t < numThreads; t++) threads.emplace_back(work);
+            for (std::thread& th : threads) th.join();
+        } else {
+            // pool: threads already exist, just hand each one the same work loop
+            for (int t = 0; t < numThreads; t++) pool->addTask(work);
+            pool->waitAll();                          // barrier before the second kick
+        }
+    }
 
     // second half kick (new acceleration)
     for (int i = 0; i < n; i++) {
@@ -179,7 +282,7 @@ void PhysicsStep(Particles& ps, float G, float softening, float dt) {
     }
 }
 
-void Bench(int numParticles, float G, float softening, float dt) {
+void Bench(int numParticles, float G, float softening, float dt, int numThreads, Mode mode = Mode::Static) {
    
     Particles ps;
     std::cout << "--------------------------------------" << std::endl;
@@ -198,12 +301,17 @@ void Bench(int numParticles, float G, float softening, float dt) {
     }
 
     //benchmark setup
-    ComputeAccelerations(ps, G, softening);
+    ComputeAccelerations(ps, G, softening, 0, numParticles);
+
+    // pool mode: create the threads once, outside the timed loop
+    std::unique_ptr<ThreadPool> pool;
+    if (mode == Mode::Pool) pool = std::make_unique<ThreadPool>(numThreads);
 
     auto start = std::chrono::steady_clock::now();
-    int iterations = (int)(1.4e9 / ((double)numParticles*(numParticles - 1)));
+    // depends on N only (never threads) so every thread count runs the same steps -> same checksum
+    int iterations = std::max(10, (int)(5.0e9 / ((double)numParticles * (numParticles - 1))));
     for (int i = 0; i < iterations; i++) {
-        PhysicsStep(ps, G, softening, dt);
+        PhysicsStep(ps, G, softening, dt, numThreads, mode, pool.get());
     }
 
     auto end = std::chrono::steady_clock::now();
@@ -220,6 +328,11 @@ void Bench(int numParticles, float G, float softening, float dt) {
     double checksum = 0;
     for (size_t i = 0; i < ps.size(); i++) checksum += ps.x[i] + ps.y[i];
     std::cout << TextFormat("checksum: %.6f", checksum) << std::endl;
+
+    // one machine-readable line per run, for run_s6.sh
+    const char* modeName = mode == Mode::Static ? "static" : mode == Mode::Dynamic ? "dynamic" : "pool";
+    std::cout << TextFormat("CSV,%s,%d,%d,%.6f,%.4f,%.6f", modeName, numThreads, numParticles,
+                            secondsPerStep * 1000, (double)numParticles * (numParticles - 1) / secondsPerStep / 1e9, checksum) << std::endl;
 }
 
 // ---------------------------------------------------------------------------
@@ -242,8 +355,19 @@ int main(int argc, char* argv[]) {
     
 
     if (argc > 1 && std::string(*(argv + 1)) == "--bench") {
-
-        for (int n : {1000, 2000, 4000, 8000, 16000}) Bench(n, G, softening, dt);
+        int numThreads = 1;
+        if (argc > 2) {
+            numThreads = std::stoi(*(argv + 2));
+            std::cout << numThreads << std::endl;
+        }
+        // optional 3rd arg: static (default) | dynamic | pool
+        Mode mode = Mode::Static;
+        if (argc > 3) {
+            std::string m = argv[3];
+            if (m == "dynamic") mode = Mode::Dynamic;
+            else if (m == "pool") mode = Mode::Pool;
+        }
+        for (int n : {1000, 2000, 4000, 8000, 16000}) Bench(n, G, softening, dt, numThreads, mode);
 
 
         return 0;
@@ -277,7 +401,7 @@ int main(int argc, char* argv[]) {
 
 
         // initial accelerations so the first half kick has something to use
-        ComputeAccelerations(ps, G, softening);
+        ComputeAccelerations(ps, G, softening, 0, ps.size());
 
         float startingEnergy = TotalEnergy(ps, G, softening);
         float driftPercent = 0;
