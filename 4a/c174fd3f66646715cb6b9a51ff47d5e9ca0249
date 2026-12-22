@@ -1,0 +1,25 @@
+main.cpp
+  h_c7d226bf77d846 8,204,207,264,314
+  h_c7d226bf77d846 9-14,144-203,205-206,208,210,214,234-235,246-263,265-276,285,304-308,311-312,331-335,358-370,404
+mountain.cpp
+  h_c7d226bf77d846 1-39
+stride.cpp
+  h_c7d226bf77d846 1-51
+.gitignore
+  h_c7d226bf77d846 1-14
+results_s6.csv
+  h_c7d226bf77d846 1-151
+run_s6.sh
+  h_c7d226bf77d846 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4ac174fd3f66646715cb6b9a51ff47d5e9ca0249",
+  "prompts": {},
+  "humans": {
+    "h_c7d226bf77d846": {
+      "author": "Akash Kothari <akash@kotharigroup.com>"
+    }
+  }
+}
