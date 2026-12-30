@@ -1,0 +1,58 @@
+.gitignore
+  h_c7d226bf77d846 4,11
+Makefile
+  h_c7d226bf77d846 1,3-29
+README.md
+  h_c7d226bf77d846 1-114
+bench/barnes_hut.sh
+  h_c7d226bf77d846 1-47
+bench/kernel_table.py
+  h_c7d226bf77d846 1-72
+bench/kernels.sh
+  h_c7d226bf77d846 1-14
+bench/kernels_threaded.sh
+  h_c7d226bf77d846 1-32
+bench/max_particles.sh
+  h_c7d226bf77d846 1-40
+bench/mountain.cpp
+  h_c7d226bf77d846 4
+bench/results/barnes_hut.csv
+  h_c7d226bf77d846 1-27
+bench/results/kernels.csv
+  h_c7d226bf77d846 1-66
+bench/results/kernels_threaded.csv
+  h_c7d226bf77d846 1-101
+bench/results/max_particles.csv
+  h_c7d226bf77d846 1-3
+bench/threads.sh
+  h_c7d226bf77d846 2-3,5,7-8
+src/barnes_hut.h
+  h_c7d226bf77d846 1-117
+src/bench.h
+  h_c7d226bf77d846 1-89
+src/common.h
+  h_c7d226bf77d846 1-18
+src/kernels.h
+  h_c7d226bf77d846 1-171
+src/main.cpp
+  h_c7d226bf77d846 1-9,43-55,61-79,81,86,92,94-96,111-113,115,117,132,137,140-141,183-185
+src/particles.h
+  h_c7d226bf77d846 1-52
+src/physics.h
+  h_c7d226bf77d846 1-87
+src/scene.h
+  h_c7d226bf77d846 1-60
+src/threading.h
+  h_c7d226bf77d846 1-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d7ee62034b70b6e71a813a3d14a7d4e716cdde0a",
+  "prompts": {},
+  "humans": {
+    "h_c7d226bf77d846": {
+      "author": "Akash Kothari <akash@kotharigroup.com>"
+    }
+  }
+}
