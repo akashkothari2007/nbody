@@ -1,14 +1,12 @@
 # build output
 nbody
 nbody.dSYM/
-mountain
-stride
+build/
 *.s
 *.o
 
 # Instruments recordings (huge)
 *.trace/
 
-# scratch
-main_before_*.cpp
+# macOS
 .DS_Store

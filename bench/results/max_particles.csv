@@ -1,0 +1,3 @@
+kernel,threads,max_particles_60fps,ms_per_step_at_max
+rsqrt0x4gm,15,36125,16.365008
+bhsorted,15,116945,16.500117

@@ -1,11 +1,11 @@
 #!/bin/bash
-# Session 6 experiments: static vs dynamic vs pool, across thread counts.
-# Run from the nbody folder: ./run_s6.sh   (laptop plugged in, other apps closed)
+# Thread scaling: static split vs dynamic chunks vs thread pool, 1..15 threads.
+# Run from anywhere: bash bench/threads.sh   (laptop plugged in, other apps closed)
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."   # run from the repo root
 make -B
-out=results_s6.csv
-echo "mode,threads,n,ms_per_step,interactions_bs,checksum" > "$out"
+out=bench/results/threads.csv
+echo "mode,threads,n,ms_per_step,interactions_bs,checksum,kernel,rel_err,evals_per_step,theta" > "$out"
 for mode in static dynamic pool; do
   for t in 1 2 3 4 5 6 8 10 12 15; do
     echo "running $mode with $t threads..."
